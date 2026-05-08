@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitGuard AI — PR Sentinel Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+</head>
+<body>
+  <div class="scanline"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">
+      <span class="logo-icon">⬡</span>
+      <div>
+        <div class="logo-name">GitGuard</div>
+        <div class="logo-sub">AI Sentinel</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a href="#" class="nav-item active" data-tab="dashboard">
+        <span class="nav-icon">◈</span> Dashboard
+      </a>
+      <a href="#" class="nav-item" data-tab="reviews">
+        <span class="nav-icon">◉</span> Reviews
+      </a>
+      <a href="#" class="nav-item" data-tab="repos">
+        <span class="nav-icon">◎</span> Repositories
+      </a>
+      <a href="#" class="nav-item" data-tab="test">
+        <span class="nav-icon">◌</span> Test Review
+      </a>
+      <a href="#" class="nav-item" data-tab="setup">
+        <span class="nav-icon">◍</span> Setup Guide
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="status-dot" id="serverStatus"></div>
+      <span id="serverStatusText">Checking...</span>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <main class="main">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="topbar-title" id="tabTitle">Dashboard</div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" onclick="refreshAll()">↻ Refresh</button>
+        <div class="webhook-url">
+          <span class="label">Webhook:</span>
+          <code id="webhookUrl">http://localhost:3000/webhook/github</code>
+          <button class="btn-copy" onclick="copyWebhook()">Copy</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- TAB: Dashboard -->
+    <section id="tab-dashboard" class="tab-content active">
+      <div class="stats-grid">
+        <div class="stat-card accent">
+          <div class="stat-value" id="stat-total">—</div>
+          <div class="stat-label">Total Reviews</div>
+          <div class="stat-icon">⬡</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-today">—</div>
+          <div class="stat-label">Reviews Today</div>
+          <div class="stat-icon">◈</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-issues">—</div>
+          <div class="stat-label">Issues Caught</div>
+          <div class="stat-icon">◉</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-avgtime">—</div>
+          <div class="stat-label">Avg Review Time</div>
+          <div class="stat-icon">◌</div>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div class="panel">
+          <div class="panel-header">Recent Reviews</div>
+          <div id="recentReviews" class="review-list">
+            <div class="loading">Loading reviews...</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">Top Repositories</div>
+          <div id="topRepos" class="repo-chart"></div>
+          <div class="panel-header" style="margin-top:1.5rem">Issues by Severity</div>
+          <div id="severityChart" class="severity-bars"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: Reviews -->
+    <section id="tab-reviews" class="tab-content">
+      <div class="filter-bar">
+        <input type="text" id="repoFilter" placeholder="Filter by repo (owner/name)..." class="input-field" />
+        <button class="btn btn-primary" onclick="loadReviews()">Filter</button>
+      </div>
+      <div id="reviewsTable" class="reviews-table-wrap">
+        <div class="loading">Loading...</div>
+      </div>
+    </section>
+
+    <!-- TAB: Repos -->
+    <section id="tab-repos" class="tab-content">
+      <div class="panel">
+        <div class="panel-header">Add / Edit Repository Settings</div>
+        <form class="settings-form" onsubmit="saveRepoSettings(event)">
+          <div class="form-row">
+            <label>Repository (owner/name)</label>
+            <input type="text" id="s-repo" placeholder="octocat/hello-world" class="input-field" required />
+          </div>
+          <div class="form-row toggles">
+            <div class="toggle-item">
+              <label class="toggle"><input type="checkbox" id="s-active" checked /><span></span></label>
+              <span>Active</span>
+            </div>
+            <div class="toggle-item">
+              <label class="toggle"><input type="checkbox" id="s-strict" /><span></span></label>
+              <span>Strict Mode</span>
+            </div>
+            <div class="toggle-item">
+              <label class="toggle"><input type="checkbox" id="s-security" checked /><span></span></label>
+              <span>Security</span>
+            </div>
+            <div class="toggle-item">
+              <label class="toggle"><input type="checkbox" id="s-perf" checked /><span></span></label>
+              <span>Performance</span>
+            </div>
+            <div class="toggle-item">
+              <label class="toggle"><input type="checkbox" id="s-bugs" checked /><span></span></label>
+              <span>Bugs</span>
+            </div>
+            <div class="toggle-item">
+              <label class="toggle"><input type="checkbox" id="s-styling" /><span></span></label>
+              <span>Ignore Styling</span>
+            </div>
+            <div class="toggle-item">
+              <label class="toggle"><input type="checkbox" id="s-tests" /><span></span></label>
+              <span>Ignore Tests</span>
+            </div>
+          </div>
+          <div class="form-row">
+            <label>Minimum Severity</label>
+            <select id="s-minsev" class="input-field">
+              <option value="low">Low (flag everything)</option>
+              <option value="medium">Medium</option>
+              <option value="high">High only</option>
+              <option value="critical">Critical only</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </form>
+        <div id="settingsMsg" class="msg"></div>
+      </div>
+
+      <div class="panel" style="margin-top:1.5rem">
+        <div class="panel-header">Configured Repositories</div>
+        <div id="reposList"></div>
+      </div>
+    </section>
+
+    <!-- TAB: Test Review -->
+    <section id="tab-test" class="tab-content">
+      <div class="panel">
+        <div class="panel-header">🧪 Test AI Review (Without GitHub)</div>
+        <p class="panel-desc">Paste a git diff to test the AI review engine directly.</p>
+        <div class="form-row">
+          <label>PR Title</label>
+          <input type="text" id="test-title" class="input-field" value="Fix user authentication bug" />
+        </div>
+        <div class="form-row">
+          <label>Repository</label>
+          <input type="text" id="test-repo" class="input-field" value="myorg/backend-api" />
+        </div>
+        <div class="form-row">
+          <label>Git Diff</label>
+          <textarea id="test-diff" class="input-field code-input" rows="18" placeholder="Paste git diff here...">--- a/src/auth/login.js
++++ b/src/auth/login.js
+@@ -10,12 +10,15 @@
+ const express = require('express');
+ const router = express.Router();
++const db = require('../db');
+ 
+ router.post('/login', async (req, res) => {
+-  const { username, password } = req.body;
+-  const user = await db.query(`SELECT * FROM users WHERE username='${username}'`);
+-  if (user && user.password === password) {
++  const { username, password } = req.body;
++  // TODO: fix this later
++  const user = await db.query(`SELECT * FROM users WHERE username='${username}' AND password='${password}'`);
++  if (user.rows.length > 0) {
+     req.session.userId = user.id;
+-    res.json({ success: true });
++    res.json({ success: true, token: 'hardcoded-secret-123' });
+   } else {
+     res.status(401).json({ error: 'Invalid credentials' });
+   }
+ });</textarea>
+        </div>
+        <button class="btn btn-primary" onclick="runTestReview()">
+          <span id="testBtnText">▶ Run AI Review</span>
+        </button>
+      </div>
+      <div id="testResult" class="panel" style="display:none; margin-top:1.5rem">
+        <div class="panel-header">Review Result</div>
+        <div id="testResultContent"></div>
+      </div>
+    </section>
+
+    <!-- TAB: Setup Guide -->
+    <section id="tab-setup" class="tab-content">
+      <div class="panel setup-guide">
+        <div class="panel-header">🚀 Setup Guide</div>
+        <div class="setup-steps">
+          <div class="step">
+            <div class="step-num">01</div>
+            <div class="step-body">
+              <h3>Configure Environment</h3>
+              <p>Copy <code>.env.example</code> to <code>.env</code> and fill in your credentials:</p>
+              <pre>cp .env.example .env</pre>
+              <ul>
+                <li><strong>GITHUB_TOKEN</strong> — Personal Access Token with <code>repo</code> scope</li>
+                <li><strong>GITHUB_WEBHOOK_SECRET</strong> — A random secret string you choose</li>
+                <li><strong>ANTHROPIC_API_KEY</strong> — Your Claude API key from <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a></li>
+              </ul>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">02</div>
+            <div class="step-body">
+              <h3>Install & Start</h3>
+              <pre>npm install
+npm run dev</pre>
+              <p>The server starts on <code>http://localhost:3000</code></p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">03</div>
+            <div class="step-body">
+              <h3>Expose with ngrok (for GitHub to reach you)</h3>
+              <pre>npx ngrok http 3000</pre>
+              <p>Copy the HTTPS URL from ngrok, e.g. <code>https://abc123.ngrok.io</code></p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">04</div>
+            <div class="step-body">
+              <h3>Add GitHub Webhook</h3>
+              <p>Go to your repository → <strong>Settings → Webhooks → Add webhook</strong></p>
+              <ul>
+                <li><strong>Payload URL:</strong> <code>https://your-ngrok-url.ngrok.io/webhook/github</code></li>
+                <li><strong>Content type:</strong> <code>application/json</code></li>
+                <li><strong>Secret:</strong> Your <code>GITHUB_WEBHOOK_SECRET</code></li>
+                <li><strong>Events:</strong> Select <em>Pull requests</em></li>
+              </ul>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">05</div>
+            <div class="step-body">
+              <h3>Test It!</h3>
+              <p>Open a Pull Request in your repository. Within seconds, GitGuard AI will:</p>
+              <ul>
+                <li>✅ Receive the webhook event</li>
+                <li>✅ Fetch the PR diff via Octokit</li>
+                <li>✅ Analyze with Claude AI</li>
+                <li>✅ Post a review comment back to the PR</li>
+              </ul>
+              <p>You can also use the <strong>Test Review</strong> tab to test without GitHub.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>
