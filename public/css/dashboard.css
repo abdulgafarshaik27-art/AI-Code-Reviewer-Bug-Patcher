@@ -33,6 +33,7 @@ body {
   display: flex;
   min-height: 100vh;
   overflow-x: hidden;
+  line-height: 1.6;     /*Akansha*/
 }
 
 /* Scanline effect */
