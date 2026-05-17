@@ -1,7 +1,10 @@
 const express = require('express');
 const {
-  getReviews, getReviewStats, getRepoSettings,
-  upsertRepoSettings, getAllRepoSettings
+  getReviews,
+  getReviewStats,
+  getRepoSettings,
+  upsertRepoSettings,
+  getAllRepoSettings
 } = require('../database');
 
 const router = express.Router();
@@ -12,9 +15,19 @@ const router = express.Router();
 router.get('/stats', (req, res) => {
   try {
     const stats = getReviewStats();
-    res.json({ success: true, data: stats });
+
+    res.json({
+      success: true,
+      generated_at: new Date().toISOString(),
+      data: stats
+    });
+
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({
+      success: false,
+      message: 'Unable to fetch stats',
+      error: err.message
+    });
   }
 });
 
@@ -23,23 +36,34 @@ router.get('/stats', (req, res) => {
  */
 router.get('/reviews', (req, res) => {
   try {
-    const limit = Math.min(parseInt(req.query.limit) || 20, 100);
+    const limit = Math.min(parseInt(req.query.limit) || 15, 50);
     const offset = parseInt(req.query.offset) || 0;
     const repo = req.query.repo || null;
 
-    const reviews = getReviews(limit, offset, repo);
+    let reviews = getReviews(limit, offset, repo);
 
-    // Parse review_comment JSON if stored as JSON
-    const processed = reviews.map(r => ({
+    reviews = reviews.map(r => ({
       ...r,
-      created_at_formatted: new Date(r.created_at).toLocaleString()
+      created_at_formatted: new Date(r.created_at).toLocaleString(),
+      review_status: r.status || 'completed'
     }));
 
-    res.json({ success: true, data: processed, count: reviews.length });
+    res.json({
+      success: true,
+      total_reviews: reviews.length,
+      data: reviews
+    });
+
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({
+      success: false,
+      error: err.message
+    });
   }
 });
+
+
+
 
 /**
  * GET /api/repos — All repository settings
