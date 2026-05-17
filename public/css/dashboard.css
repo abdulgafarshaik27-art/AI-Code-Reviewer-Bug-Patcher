@@ -1,3 +1,4 @@
+/* Global theme variables for dashboard styling */
 :root {
   --bg: #0a0c0f;
   --bg2: #0f1217;
@@ -33,7 +34,7 @@ body {
   display: flex;
   min-height: 100vh;
   overflow-x: hidden;
-  line-height: 1.6;     /*Akansha*/
+  line-height: 1.6;     
 }
 
 /* Scanline effect */
