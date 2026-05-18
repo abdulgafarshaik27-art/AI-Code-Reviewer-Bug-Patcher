@@ -94,7 +94,9 @@ body {
   font-family: var(--mono);
 }
 
-.nav { display: flex; flex-direction: column; gap: 0.25rem; flex: 1; }
+.nav { 
+  display: flex; flex-direction: column; gap: 0.25rem; flex: 1; 
+}
 
 .nav-item {
   display: flex;
