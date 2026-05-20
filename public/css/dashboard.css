@@ -392,7 +392,9 @@ tbody tr:last-child td { border-bottom: none; }
   gap: 1rem;
  }
 
-.form-row { display: flex; flex-direction: column; gap: 0.4rem; }
+.form-row { 
+  display: flex; flex-direction: column; gap: 0.4rem;
+ }
 .form-row label { font-size: 0.78rem; color: var(--text2); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; }
 
 .input-field {
