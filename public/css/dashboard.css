@@ -468,7 +468,9 @@ select.input-field { cursor: pointer; }
   color: #0a0c0f;
   border-color: var(--accent);
 }
-.btn-primary:hover { background: #00ffb3; filter: brightness(1.05); }
+.btn-primary:hover { 
+  background: #00ffb3; filter: brightness(1.05);
+ }
 
 .btn-ghost {
   background: transparent;
