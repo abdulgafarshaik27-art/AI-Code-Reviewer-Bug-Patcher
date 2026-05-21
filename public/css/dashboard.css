@@ -498,7 +498,10 @@ select.input-field { cursor: pointer; }
   letter-spacing: 0.05em;
   font-weight: 700;
 }
-.verdict.APPROVE { background: rgba(0,229,160,0.1); color: var(--accent); }
+.verdict.APPROVE { 
+  background: rgba(0,229,160,0.1); 
+  color: var(--accent);
+ }
 .verdict.REQUEST_CHANGES { background: rgba(255,77,109,0.1); color: var(--critical); }
 .verdict.NEEDS_ATTENTION { background: rgba(255,176,32,0.1); color: var(--warn); }
 
