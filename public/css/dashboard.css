@@ -477,7 +477,11 @@ select.input-field { cursor: pointer; }
   color: var(--text2);
   border-color: var(--border2);
 }
-.btn-ghost:hover { color: var(--text); border-color: var(--border2); background: var(--bg3); }
+.btn-ghost:hover { 
+  color: var(--text); 
+  border-color: var(--border2); 
+  background: var(--bg3);
+ }
 
 /* ── MESSAGES ────────────────────────────────── */
 .msg { font-size: 0.82rem; padding: 0.5rem 0.75rem; border-radius: 6px; margin-top: 0.5rem; }
