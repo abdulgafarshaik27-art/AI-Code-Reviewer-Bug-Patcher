@@ -484,7 +484,12 @@ select.input-field { cursor: pointer; }
  }
 
 /* ── MESSAGES ────────────────────────────────── */
-.msg { font-size: 0.82rem; padding: 0.5rem 0.75rem; border-radius: 6px; margin-top: 0.5rem; }
+.msg { 
+  font-size: 0.82rem; 
+  padding: 0.5rem 0.75rem;
+   border-radius: 6px;
+    margin-top: 0.5rem;
+   }
 .msg.success { background: rgba(0,229,160,0.1); color: var(--accent); border: 1px solid rgba(0,229,160,0.2); }
 .msg.error { background: rgba(255,77,109,0.1); color: var(--critical); border: 1px solid rgba(255,77,109,0.2); }
 
