@@ -3,15 +3,32 @@
 const BASE = '';
 
 // ── Tab Navigation ─────────────────────────────────────────────────────────
-document.querySelectorAll('.nav-item').forEach(item => {
-  item.addEventListener('click', e => {
+const navItems = document.querySelectorAll('.nav-item');
+
+navItems.forEach(item => {
+  item.addEventListener('click', (e) => {
     e.preventDefault();
-    const tab = item.dataset.tab;
-    switchTab(tab);
-    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+    const selectedTab = item.dataset.tab;
+
+    // Switch content tab
+    switchTab(selectedTab);
+
+    // Remove active class from all tabs
+    navItems.forEach(nav => nav.classList.remove('active'));
+
+    // Add active class to clicked tab
     item.classList.add('active');
+
+    // Smooth scroll to top (small enhancement)
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
   });
 });
+
+///
 
 function switchTab(tab) {
   document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
