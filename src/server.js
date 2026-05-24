@@ -10,21 +10,33 @@ const dashboardRouter = require('./dashboard/dashboardRouter');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Initialize SQLite database
+// Initialize database
 initDatabase();
 
 // Middleware
 app.use(cors());
+
+// Fix for ngrok on Windows
+app.use((req, res, next) => {
+  res.setHeader('ngrok-skip-browser-warning', 'true');
+  next();
+});
+
 app.use(morgan('dev'));
 
-// IMPORTANT: Raw body parser for webhook signature verification (must come before express.json)
-app.use('/webhook', express.raw({ type: 'application/json' }));
+// CRITICAL: Raw body ONLY for /webhook/github path
+// All other routes use normal JSON parsing
+app.use((req, res, next) => {
+  if (req.path === '/webhook/github' && req.method === 'POST') {
+    express.raw({ type: 'application/json' })(req, res, next);
+  } else {
+    express.json()(req, res, next);
+  }
+});
 
-// JSON parser for all other routes
-app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve static files for dashboard
+// Serve static files
 app.use(express.static(path.join(__dirname, '../public')));
 
 // Routes
@@ -52,7 +64,8 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Internal server error', message: err.message });
 });
 
-app.listen(PORT, () => {
+// Listen on 127.0.0.1 to fix Windows IPv6/ngrok issue
+app.listen(PORT, '127.0.0.1', () => {
   console.log(`
 ╔═══════════════════════════════════════════╗
 ║         GitGuard AI - PR Sentinel         ║
