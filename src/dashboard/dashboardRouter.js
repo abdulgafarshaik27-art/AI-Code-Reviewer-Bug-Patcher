@@ -1,132 +1,60 @@
 const express = require('express');
 const {
-  getReviews,
-  getReviewStats,
-  getRepoSettings,
-  upsertRepoSettings,
-  getAllRepoSettings
+  getReviews, getReviewStats, getRepoSettings,
+  upsertRepoSettings, getAllRepoSettings
 } = require('../database');
 
 const router = express.Router();
 
-/**
- * GET /api/stats — Dashboard statistics
- */
 router.get('/stats', (req, res) => {
   try {
-    const stats = getReviewStats();
-
-    res.json({
-      success: true,
-      generated_at: new Date().toISOString(),
-      data: stats
-    });
-
-  } catch (err) {
-    res.status(500).json({
-      success: false,
-      message: 'Unable to fetch stats',
-      error: err.message
-    });
-  }
-});
-
-/**
- * GET /api/reviews — Paginated review history
- */
-router.get('/reviews', (req, res) => {
-  try {
-    const limit = Math.min(parseInt(req.query.limit) || 15, 50);
-    const offset = parseInt(req.query.offset) || 0;
-    const repo = req.query.repo || null;
-
-    let reviews = getReviews(limit, offset, repo);
-
-    reviews = reviews.map(r => ({
-      ...r,
-      created_at_formatted: new Date(r.created_at).toLocaleString(),
-      review_status: r.status || 'completed'
-    }));
-
-    res.json({
-      success: true,
-      total_reviews: reviews.length,
-      data: reviews
-    });
-
-  } catch (err) {
-    res.status(500).json({
-      success: false,
-      error: err.message
-    });
-  }
-});
-
-
-
-
-/**
- * GET /api/repos — All repository settings
- */
-router.get('/repos', (req, res) => {
-  try {
-    const repos = getAllRepoSettings();
-    res.json({ success: true, data: repos });
+    res.json({ success: true, data: getReviewStats() });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
 });
 
-/**
- * GET /api/repos/:owner/:repo — Get settings for a specific repo
- */
+router.get('/reviews', (req, res) => {
+  try {
+    const limit = Math.min(parseInt(req.query.limit) || 20, 100);
+    const offset = parseInt(req.query.offset) || 0;
+    const repo = req.query.repo || null;
+    res.json({ success: true, data: getReviews(limit, offset, repo), count: limit });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.get('/repos', (req, res) => {
+  try {
+    res.json({ success: true, data: getAllRepoSettings() });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 router.get('/repos/:owner/:repo', (req, res) => {
   try {
     const repoFullName = `${req.params.owner}/${req.params.repo}`;
-    const settings = getRepoSettings(repoFullName);
-
-    if (!settings) {
-      return res.json({
-        success: true,
-        data: {
-          repo_full_name: repoFullName,
-          strict_mode: 0,
-          ignore_styling: 0,
-          ignore_tests: 0,
-          check_security: 1,
-          check_performance: 1,
-          check_bugs: 1,
-          min_severity: 'low',
-          is_active: 1
-        }
-      });
-    }
-
+    const settings = getRepoSettings(repoFullName) || {
+      repo_full_name: repoFullName,
+      strict_mode: 0, ignore_styling: 0, ignore_tests: 0,
+      check_security: 1, check_performance: 1, check_bugs: 1,
+      min_severity: 'low', is_active: 1
+    };
     res.json({ success: true, data: settings });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
 });
 
-/**
- * POST /api/repos — Create or update repository settings
- */
 router.post('/repos', (req, res) => {
   try {
-    const {
-      repo_full_name,
-      strict_mode, ignore_styling, ignore_tests,
-      check_security, check_performance, check_bugs,
-      min_severity, is_active
-    } = req.body;
-
+    const { repo_full_name, strict_mode, ignore_styling, ignore_tests,
+      check_security, check_performance, check_bugs, min_severity, is_active } = req.body;
     if (!repo_full_name || !repo_full_name.includes('/')) {
-      return res.status(400).json({
-        success: false,
-        error: 'repo_full_name is required in format "owner/repo"'
-      });
+      return res.status(400).json({ success: false, error: 'repo_full_name must be "owner/repo"' });
     }
-
     upsertRepoSettings(repo_full_name, {
       strict_mode: strict_mode ? 1 : 0,
       ignore_styling: ignore_styling ? 1 : 0,
@@ -137,28 +65,28 @@ router.post('/repos', (req, res) => {
       min_severity: min_severity || 'low',
       is_active: is_active !== false ? 1 : 0
     });
-
-    const updated = getRepoSettings(repo_full_name);
-    res.json({ success: true, data: updated, message: 'Settings saved' });
-
+    res.json({ success: true, data: getRepoSettings(repo_full_name), message: 'Settings saved' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
 });
 
-/**
- * POST /api/test-review — Manually trigger a simulated review (dev/testing)
- */
+// ── TEST REVIEW — this is the endpoint the dashboard calls ─────────────────
 router.post('/test-review', async (req, res) => {
+  console.log('\n[ROUTE] POST /api/test-review called');
+  console.log('[ROUTE] Body keys:', Object.keys(req.body));
+  console.log('[ROUTE] Diff length:', req.body.diff?.length);
+
   try {
     const { diff, prTitle, repoName } = req.body;
 
-    if (!diff) {
-      return res.status(400).json({ success: false, error: 'diff is required' });
+    if (!diff || diff.trim().length === 0) {
+      return res.status(400).json({ success: false, error: 'diff field is required and cannot be empty' });
     }
 
     const { analyzeCodeWithAI } = require('../ai/codeAnalyzer');
 
+    console.log('[ROUTE] Calling analyzeCodeWithAI...');
     const result = await analyzeCodeWithAI(diff, {
       prTitle: prTitle || 'Test PR',
       repoName: repoName || 'test/repo',
@@ -166,10 +94,25 @@ router.post('/test-review', async (req, res) => {
       repoSettings: {}
     });
 
-    res.json({ success: true, data: result });
+    console.log('[ROUTE] analyzeCodeWithAI returned:', {
+      success: result.success,
+      issueCount: result.issueCount,
+      highestSeverity: result.highestSeverity,
+      verdict: result.verdict,
+      error: result.error
+    });
+
+    if (!result.success) {
+      return res.status(500).json({ success: false, error: result.error || 'AI analysis failed' });
+    }
+
+    return res.json({ success: true, data: result });
 
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    console.error('[ROUTE] UNCAUGHT ERROR in /api/test-review:');
+    console.error(err.message);
+    console.error(err.stack);
+    return res.status(500).json({ success: false, error: err.message });
   }
 });
 
