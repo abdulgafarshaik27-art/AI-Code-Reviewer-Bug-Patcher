@@ -1,9 +1,10 @@
-
 require('dotenv').config();
+
 const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
 const path = require('path');
+
 const { initDatabase } = require('./database');
 const webhookRouter = require('./webhook/webhookHandler');
 const dashboardRouter = require('./dashboard/dashboardRouter');
@@ -11,61 +12,93 @@ const dashboardRouter = require('./dashboard/dashboardRouter');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Initialize SQLite database
+/* ==================================================
+   DATABASE INITIALIZATION
+================================================== */
 initDatabase();
 
-// Middleware
+/* ==================================================
+   MIDDLEWARE
+================================================== */
+
+// Enable Cross-Origin Requests
 app.use(cors());
+
+// HTTP Request Logger
 app.use(morgan('dev'));
 
-// IMPORTANT: Raw body parser for webhook signature verification (must come before express.json)
+// GitHub Webhook Raw Body Parser
+// Must be before express.json() for signature verification
 app.use('/webhook', express.raw({ type: 'application/json' }));
 
-// JSON parser for all other routes
+// JSON & Form Data Parsers
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve static files for dashboard
+/* ==================================================
+   STATIC FILES
+================================================== */
+
+// Serve Dashboard UI
 app.use(express.static(path.join(__dirname, '../public')));
 
-// Routes
+/* ==================================================
+   ROUTES
+================================================== */
+
+// GitHub Webhook Endpoint
 app.use('/webhook', webhookRouter);
+
+// Dashboard API Routes
 app.use('/api', dashboardRouter);
 
-// Dashboard home
+// Home Route
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, '../public/index.html'));
 });
 
-// Health check
+// Health Check Endpoint
 app.get('/health', (req, res) => {
-  res.json({
+  res.status(200).json({
+    success: true,
     status: 'online',
     service: 'GitGuard AI',
-    timestamp: new Date().toISOString(),
-    version: '1.0.0'
+    version: '1.0.0',
+    timestamp: new Date().toISOString()
   });
 });
 
-// Error handler
+/* ==================================================
+   ERROR HANDLER
+================================================== */
 app.use((err, req, res, next) => {
-  console.error('Unhandled error:', err);
-  res.status(500).json({ error: 'Internal server error', message: err.message });
+  console.error('❌ Unhandled Error:', err);
+
+  res.status(500).json({
+    success: false,
+    message: 'Internal Server Error',
+    error: err.message
+  });
 });
 
+/* ==================================================
+   SERVER START
+================================================== */
 app.listen(PORT, () => {
   console.log(`
-╔═══════════════════════════════════════════╗
-║         GitGuard AI - PR Sentinel         ║
-║   Automated Code Review on Every Push     ║
-╠═══════════════════════════════════════════╣
-║  Server running on http://localhost:${PORT}  ║
-║  Webhook endpoint: /webhook/github        ║
-║  Dashboard:        http://localhost:${PORT}  ║
-╚═══════════════════════════════════════════╝
-  `);
+====================================================
+🚀 GitGuard AI - PR Sentinel
+====================================================
+
+📍 Server      : http://localhost:${PORT}
+🔗 Webhook API : http://localhost:${PORT}/webhook/github
+📊 Dashboard   : http://localhost:${PORT}
+❤️ Health Check: http://localhost:${PORT}/health
+
+====================================================
+Server started successfully!
+====================================================
+`);
 });
 
 module.exports = app;
-
-
