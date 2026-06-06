@@ -50,7 +50,7 @@ body {
 
 /* ── SIDEBAR ─────────────────────────────────── */
 .sidebar {
-  width: 223px;
+  width: 220px;
   flex-shrink: 0;
   background: var(--bg2);
   border-right: 1px solid var(--border);
